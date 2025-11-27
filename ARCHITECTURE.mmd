@@ -1,0 +1,54 @@
+%% Architecture diagram for Travel_agent (Mermaid format)
+%% Render with mermaid.live or mermaid-cli (mmdc)
+
+flowchart LR
+  subgraph UserFlow[User Interaction]
+    U[User]
+    UI[UI / CLI<br/>`app.py` / `run_planner.py`]
+    U --> UI
+  end
+
+  subgraph Core[Core Orchestration]
+    OR[Orchestrator<br/>`orchestrator.py`]
+    DET[Detector<br/>`detector.py`]
+    PT[Prompt Templates<br/>`subagents/prompt_templates.py`]
+    PARSE[LLM JSON Extractor<br/>`subagents/llm_parse.py`]
+    OR --> DET
+    OR --> PT
+    OR --> PARSE
+  end
+
+  subgraph Subagents[Specialized Agents]
+    SHOP[Shopping Agent<br/>`subagents/shopping.py`]
+    FOOD[Food Agent<br/>`subagents/food.py`]
+    REST[Restaurant Agent<br/>`subagents/restaurants.py`]
+    ATTR[Attractions Agent<br/>`subagents/attractions.py`]
+    OR --> SHOP
+    OR --> FOOD
+    OR --> REST
+    OR --> ATTR
+  end
+
+  subgraph LLM[LLM Layer]
+    LLM_ADAP[subagents/llm_agent.py<br/>(Groq adapter)]
+    GROQ[Groq API]
+    LLM_ADAP --> GROQ
+  end
+
+  UI --> OR
+  PT --> LLM_ADAP
+  SHOP --> LLM_ADAP
+  FOOD --> LLM_ADAP
+  REST --> LLM_ADAP
+  ATTR --> LLM_ADAP
+  LLM_ADAP -- reply --> OR
+  PARSE -- parsed JSON --> OR
+
+  %% Fallbacks & helpers
+  TOOLS[tools.py (generic guide)]
+  OR -- fallback --> TOOLS
+  LLM_ADAP -.->|auth/import error| TOOLS
+
+  %% Notes
+  classDef comp fill:#f9f,stroke:#333,stroke-width:1px;
+  class UserFlow,Core,Subagents,LLM comp
